@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Админ-панель - Компьютерный мир</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <link rel="stylesheet" th:href="@{/admin.css}">
+</head>
+<body>
+    <header th:replace="~{base :: header}"></header>
+
+    <main>
+        <h1>Админ-панель</h1>
+
+        <button onclick="logout()" style="margin-bottom:15px;">🚪 Выход из админ-панели</button>
+
+        <div class="admin-tabs">
+            <button onclick="showTab('ordersTab')">Заказы</button>
+            <button onclick="showTab('productsTab')">Товары</button>
+            <button onclick="showTab('suppliersTab')">Поставщики</button>
+            <button onclick="showTab('categoriesTab')">Категории</button>
+            <button onclick="showTab('typesTab')">Типы</button>
+            <button onclick="showTab('producersTab')">Производители</button>
+        </div>
+
+        <!-- =================== -->
+        <!-- ЗАКАЗЫ -->
+        <!-- =================== -->
+        <div id="ordersTab" class="tab">
+            <h2>Заказы</h2>
+            
+            <!-- Фильтры для заказов -->
+            <div class="filter-section">
+                <h3>Фильтры</h3>
+                <form id="orderFilterForm" onsubmit="event.preventDefault(); loadOrders();">
+                    <label>
+                        Статус:
+                        <select id="filterOrderStatus" name="status_id">
+                            <option value="">Все статусы</option>
+                        </select>
+                    </label>
+                    <label>
+                        Логин клиента:
+                        <input type="text" id="filterOrderLogin" name="client_login" placeholder="Введите логин">
+                    </label>
+                    <label>
+                        Дата от:
+                        <input type="date" id="filterOrderDateFrom" name="date_from">
+                    </label>
+                    <label>
+                        Дата до:
+                        <input type="date" id="filterOrderDateTo" name="date_to">
+                    </label>
+                    <button type="submit">Применить фильтры</button>
+                    <button type="button" onclick="resetOrderFilters()">Сбросить</button>
+                </form>
+            </div>
+            
+            <div id="ordersList"></div>
+        </div>
+
+        <!-- =================== -->
+        <!-- ТОВАРЫ -->
+        <!-- =================== -->
+        <div id="productsTab" class="tab" style="display:none;">
+            <h2>Товары</h2>
+            <button id="btnAddProduct">➕ Добавить товар</button>
+            <hr>
+            
+            <!-- Фильтры для товаров -->
+            <div class="filter-section">
+                <h3>Фильтры и поиск</h3>
+                <form id="productFilterForm" onsubmit="event.preventDefault(); loadProducts();">
+                    <label>
+                        🔍 Поиск:
+                        <input type="text" id="filterProductSearch" name="search" placeholder="Название товара">
+                    </label>
+                    <label>
+                        Категория:
+                        <select id="filterProductCategory" name="category_id">
+                            <option value="">Все категории</option>
+                        </select>
+                    </label>
+                    <label>
+                        Тип:
+                        <select id="filterProductType" name="type_id">
+                            <option value="">Все типы</option>
+                        </select>
+                    </label>
+                    <label>
+                        Производитель:
+                        <select id="filterProductProducer" name="producer_id">
+                            <option value="">Все производители</option>
+                        </select>
+                    </label>
+                    <label>
+                        Поставщик:
+                        <select id="filterProductSupplier" name="supplier_id">
+                            <option value="">Все поставщики</option>
+                        </select>
+                    </label>
+                    <label>
+                        Цена от:
+                        <input type="number" step="0.01" id="filterProductMinPrice" name="min_price" placeholder="0">
+                    </label>
+                    <label>
+                        Цена до:
+                        <input type="number" step="0.01" id="filterProductMaxPrice" name="max_price" placeholder="999999">
+                    </label>
+                    <button type="submit">Применить фильтры</button>
+                    <button type="button" onclick="resetProductFilters()">Сбросить</button>
+                </form>
+            </div>
+            
+            <div id="productsList"></div>
+        </div>
+
+        <!-- =================== -->
+        <!-- Поставщики -->
+        <!-- =================== -->
+        <div id="suppliersTab" class="tab" style="display:none;">
+            <h2>Поставщики</h2>
+            
+            <!-- Поиск для поставщиков -->
+            <div class="search-section">
+                <h3>Поиск</h3>
+                <form id="supplierSearchForm" onsubmit="event.preventDefault(); loadSuppliers();">
+                    <label>
+                        🔍 Поиск:
+                        <input type="text" id="searchSupplier" name="search" placeholder="Введите название поставщика">
+                    </label>
+                    <button type="submit">Найти</button>
+                    <button type="button" onclick="resetSupplierSearch()">Сбросить</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- =================== -->
+        <!-- Категории -->
+        <!-- =================== -->
+        <div id="categoriesTab" class="tab" style="display:none;">
+            <h2>Категории</h2>
+            
+            <!-- Поиск для категорий -->
+            <div class="search-section">
+                <h3>Поиск</h3>
+                <form id="categorySearchForm" onsubmit="event.preventDefault(); loadCategories();">
+                    <label>
+                        🔍 Поиск:
+                        <input type="text" id="searchCategory" name="search" placeholder="Введите название категории">
+                    </label>
+                    <button type="submit">Найти</button>
+                    <button type="button" onclick="resetCategorySearch()">Сбросить</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- =================== -->
+        <!-- Типы -->
+        <!-- =================== -->
+        <div id="typesTab" class="tab" style="display:none;">
+            <h2>Типы</h2>
+            
+            <!-- Поиск для типов -->
+            <div class="search-section">
+                <h3>Поиск</h3>
+                <form id="typeSearchForm" onsubmit="event.preventDefault(); loadTypes();">
+                    <label>
+                        Категория:
+                        <select id="filterTypeCategory" name="category_id">
+                            <option value="">Все категории</option>
+                        </select>
+                    </label>
+                    <label>
+                        🔍 Поиск:
+                        <input type="text" id="searchType" name="search" placeholder="Введите название типа">
+                    </label>
+                    <button type="submit">Найти</button>
+                    <button type="button" onclick="resetTypeSearch()">Сбросить</button>
+                </form>
+            </div>
+            
+            <div id="categoriesListForTypes"></div>
+        </div>
+
+        <!-- Модальное окно для типов -->
+        <div id="typeModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeTypeModal()">×</span>
+                <h3 id="typeModalTitle"></h3>
+
+                <form id="addTypeForm">
+                    <input type="hidden" id="categoryIdForType">
+                    <input name="name" placeholder="Название типа" required>
+                    <button type="submit">Добавить тип</button>
+                </form>
+
+                <div id="typesList"></div>
+            </div>
+        </div>
+
+        <!-- =================== -->
+        <!-- Производители -->
+        <!-- =================== -->
+        <div id="producersTab" class="tab" style="display:none;">
+            <h2>Производители</h2>
+            
+            <!-- Поиск для производителей -->
+            <div class="search-section">
+                <h3>Поиск</h3>
+                <form id="producerSearchForm" onsubmit="event.preventDefault(); loadProducers();">
+                    <label>
+                        🔍 Поиск:
+                        <input type="text" id="searchProducer" name="search" placeholder="Введите название производителя">
+                    </label>
+                    <button type="submit">Найти</button>
+                    <button type="button" onclick="resetProducerSearch()">Сбросить</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ================= MODAL ТОВАРА ================= -->
+        <div id="productModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeProductModal()">×</span>
+
+                <h3 id="modalTitle"></h3>
+
+                <form id="modalEditProductForm">
+                    <input type="hidden" name="product_id" id="m_product_id">
+
+                    <label>Название</label>
+                    <input name="product_name" id="m_product_name" required>
+
+                    <label>Закупочная цена</label>
+                    <input name="purchase_price" type="number" step="0.01" id="m_purchase_price">
+
+                    <label>Наценка</label>
+                    <input name="margin" type="number" step="0.01" id="m_margin">
+
+                    <label>Количество</label>
+                    <input name="quantity" type="number" id="m_quantity">
+
+                    <label>Поставщик</label>
+                    <select name="supplier_id" id="m_supplier_id"></select>
+
+                    <label>Тип</label>
+                    <select name="type_id" id="m_type_id"></select>
+
+                    <label>Производитель</label>
+                    <select name="producer_id" id="m_producer_id"></select>
+
+                    <div style="display:flex; justify-content:space-between;">
+                        <button type="submit">💾 Сохранить</button>
+                        <button type="button" id="btnDeleteProduct" style="background:#f44336;color:#fff;">🗑 Удалить</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+        /* ----------------- Общие функции ----------------- */
+        function showTab(tabId) {
+            document.querySelectorAll(".tab").forEach(t => t.style.display = "none");
+            document.querySelectorAll(".admin-tabs button").forEach(btn => btn.classList.remove("active"));
+            const clickedBtn = event?.target || document.querySelector(`button[onclick*="${tabId}"]`);
+            if (clickedBtn) clickedBtn.classList.add("active");
+            document.getElementById(tabId).style.display = "block";
+            
+            // Загружаем данные при переключении вкладок
+            if (tabId === "ordersTab") {
+                console.log("Загрузка заказов...");
+                loadOrders();
+            } else if (tabId === "productsTab") {
+                if (!META || Object.keys(META).length === 0) {
+                    loadMeta().then(() => loadProducts());
+                } else {
+                    loadProducts();
+                }
+            } else if (tabId === "suppliersTab") {
+                if (typeof loadSuppliers === "function") loadSuppliers();
+            } else if (tabId === "categoriesTab") {
+                if (typeof loadCategories === "function") loadCategories();
+            } else if (tabId === "typesTab") {
+                loadCategoriesForTypes();
+                loadTypes();
+            } else if (tabId === "producersTab") {
+                if (typeof loadProducers === "function") loadProducers();
+            }
+        }
+
+        function logout() {
+            fetch("/logout").then(() => location.href = "/");
+        }
+
+        /* ===================== ЗАКАЗЫ ===================== */
+        async function loadOrders() {
+            const params = new URLSearchParams();
+            const statusId = document.getElementById("filterOrderStatus")?.value;
+            const clientLogin = document.getElementById("filterOrderLogin")?.value;
+            const dateFrom = document.getElementById("filterOrderDateFrom")?.value;
+            const dateTo = document.getElementById("filterOrderDateTo")?.value;
+            
+            if (statusId) params.append("status_id", statusId);
+            if (clientLogin) params.append("client_login", clientLogin);
+            if (dateFrom) params.append("date_from", dateFrom);
+            if (dateTo) params.append("date_to", dateTo);
+            
+            const url = "/admin/orders" + (params.toString() ? "?" + params.toString() : "");
+            const res = await fetch(url);
+            
+            if (!res.ok) {
+                console.error("Ошибка загрузки заказов:", res.status, res.statusText);
+                document.getElementById("ordersList").innerHTML = "<p style='text-align: center; padding: 20px; color: #f44336;'>Ошибка загрузки заказов</p>";
+                return;
+            }
+            
+            const data = await res.json();
+            console.log("Загружены заказы:", data);
+            console.log("Количество заказов:", data.orders?.length || 0);
+            console.log("Количество статусов:", data.statuses?.length || 0);
+            
+            // Заполняем статусы в фильтре - всегда обновляем список
+            const statusSelect = document.getElementById("filterOrderStatus");
+            if (statusSelect) {
+                // Очищаем все опции кроме первой ("Все статусы")
+                while (statusSelect.children.length > 1) {
+                    statusSelect.removeChild(statusSelect.lastChild);
+                }
+                
+                if (data.statuses && Array.isArray(data.statuses) && data.statuses.length > 0) {
+                    // Добавляем все статусы
+                    data.statuses.forEach(s => {
+                        if (s && s.status_id != null && s.status_name) {
+                            const option = document.createElement("option");
+                            option.value = s.status_id;
+                            option.textContent = s.status_name;
+                            statusSelect.appendChild(option);
+                        }
+                    });
+                    console.log("Добавлено статусов:", statusSelect.children.length - 1);
+                } else {
+                    console.warn("Статусы не загружены или пусты:", data.statuses);
+                }
+            } else {
+                console.error("Элемент filterOrderStatus не найден!");
+            }
+            
+            const container = document.getElementById("ordersList");
+            if (!container) {
+                console.error("Контейнер ordersList не найден!");
+                return;
+            }
+            container.innerHTML = "";
+            
+            if (!data.orders || !Array.isArray(data.orders) || data.orders.length === 0) {
+                container.innerHTML = "<p style='text-align: center; padding: 20px; color: #666;'>Заказы не найдены</p>";
+                console.log("Заказы не найдены или пусты");
+                return;
+            }
+            
+            data.orders.forEach(o => {
+                const card = document.createElement("div");
+                card.className = "order-card";
+                card.innerHTML = `
+                    <div class="order-header">
+                        <div>
+                            <strong>Заказ №${o.order_id}</strong><br>
+                            Клиент: ${o.login}<br>
+                            Дата: ${o.order_date}
+                        </div>
+                        <div>
+                            Сумма: <strong>${o.total_amount} ₽</strong><br>
+                            Статус:
+                            <select>
+                                ${data.statuses.map(s =>
+                                    `<option value="${s.status_id}" ${s.status_id === o.status_id ? "selected" : ""}>
+                                        ${s.status_name}
+                                    </option>`).join("")}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="order-actions">
+                        <button onclick="updateStatus(${o.order_id}, this)">💾 Сохранить статус</button>
+                        <button onclick="toggleItems(${o.order_id})">📦 Состав заказа</button>
+                    </div>
+                    <div class="order-items" id="items-${o.order_id}" style="display:none;">
+                        ${
+                            o.items && o.items.length
+                                ? o.items.map(i => `
+                                    <div class="order-item">
+                                        <span>${i.product_name}</span>
+                                        <span>${i.quantity} шт.</span>
+                                        <span>${i.price} ₽</span>
+                                    </div>`).join("")
+                                : "<p>Нет товаров</p>"
+                        }
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function toggleItems(orderId) {
+            const el = document.getElementById(`items-${orderId}`);
+            el.style.display = el.style.display === "none" ? "block" : "none";
+        }
+
+        async function updateStatus(orderId, btn) {
+            const select = btn.closest(".order-card").querySelector("select");
+            const form = new FormData();
+            form.append("order_id", orderId);
+            form.append("status_id", select.value);
+            await fetch("/admin/order/status", { method: "POST", body: form });
+            alert("Статус обновлён");
+            loadOrders();
+        }
+        
+        function resetOrderFilters() {
+            document.getElementById("filterOrderStatus").value = "";
+            document.getElementById("filterOrderLogin").value = "";
+            document.getElementById("filterOrderDateFrom").value = "";
+            document.getElementById("filterOrderDateTo").value = "";
+            loadOrders();
+        }
+
+        /* ===================== ТОВАРЫ ===================== */
+        let PRODUCTS = [];
+        let META = {};
+
+        async function loadProducts() {
+            const params = new URLSearchParams();
+            const categoryId = document.getElementById("filterProductCategory")?.value;
+            const typeId = document.getElementById("filterProductType")?.value;
+            const producerId = document.getElementById("filterProductProducer")?.value;
+            const supplierId = document.getElementById("filterProductSupplier")?.value;
+            const minPrice = document.getElementById("filterProductMinPrice")?.value;
+            const maxPrice = document.getElementById("filterProductMaxPrice")?.value;
+            const search = document.getElementById("filterProductSearch")?.value;
+            
+            if (categoryId) params.append("category_id", categoryId);
+            if (typeId) params.append("type_id", typeId);
+            if (producerId) params.append("producer_id", producerId);
+            if (supplierId) params.append("supplier_id", supplierId);
+            if (minPrice) params.append("min_price", minPrice);
+            if (maxPrice) params.append("max_price", maxPrice);
+            if (search) params.append("search", search);
+            
+            const url = "/admin/products" + (params.toString() ? "?" + params.toString() : "");
+            const res = await fetch(url);
+            PRODUCTS = await res.json();
+            
+            // Заполняем фильтры при первой загрузке (если META уже загружен)
+            if (META && Object.keys(META).length > 0) {
+                fillSelect("filterProductCategory", META.categories, true);
+                fillSelect("filterProductSupplier", META.suppliers, true);
+                fillSelect("filterProductProducer", META.producers, true);
+                
+                // Инициализируем типы
+                const categorySelect = document.getElementById("filterProductCategory");
+                const catId = categorySelect ? categorySelect.value : null;
+                fillTypeSelect(catId, "filterProductType", true);
+                
+                // Обновляем типы при изменении категории
+                if (categorySelect) {
+                    categorySelect.onchange = () => {
+                        const catId = categorySelect.value;
+                        fillTypeSelect(catId, "filterProductType", true);
+                    };
+                }
+            }
+
+            const container = document.getElementById("productsList");
+            container.innerHTML = "";
+
+            PRODUCTS.forEach(p => {
+                const div = document.createElement("div");
+                div.className = "product-item";
+                div.innerText = `${p.product_name} — ${p.quantity} шт.`;
+                div.onclick = () => openProductModal(p.product_id);
+                container.appendChild(div);
+            });
+        }
+
+        function openProductModal(id = null) {
+            const modal = document.getElementById("productModal");
+            modal.style.display = "block";
+
+            if (id) {
+                const p = PRODUCTS.find(x => x.product_id === id);
+                if (!p) return;
+                modalTitle.innerText = p.product_name;
+                m_product_id.value = p.product_id;
+                m_product_name.value = p.product_name;
+                m_purchase_price.value = p.purchase_price;
+                m_margin.value = p.margin;
+                m_quantity.value = p.quantity;
+                m_supplier_id.value = p.supplier_id;
+                const type = META.types.find(t => t.id == p.type_id);
+                const categoryId = type ? type.category_id : null;
+                fillTypeSelect(categoryId, "m_type_id");
+                m_type_id.value = p.type_id;
+                m_producer_id.value = p.producer_id;
+            } else {
+                modalTitle.innerText = "➕ Добавить товар";
+                m_product_id.value = "";
+                m_product_name.value = "";
+                m_purchase_price.value = "";
+                m_margin.value = "";
+                m_quantity.value = "";
+                m_supplier_id.value = META.suppliers && META.suppliers[0] ? META.suppliers[0].id : "";
+                const defaultCategoryId = META.categories && META.categories[0] ? META.categories[0].id : 1;
+                fillTypeSelect(defaultCategoryId, "m_type_id");
+                m_type_id.value = META.types && META.types.find(t => t.category_id == defaultCategoryId) ? META.types.find(t => t.category_id == defaultCategoryId).id : "";
+                m_producer_id.value = META.producers && META.producers[0] ? META.producers[0].id : "";
+            }
+        }
+
+        function closeProductModal() {
+            document.getElementById("productModal").style.display = "none";
+        }
+
+        const modalEditProductForm = document.getElementById("modalEditProductForm");
+        if (modalEditProductForm) {
+            modalEditProductForm.onsubmit = async e => {
+                e.preventDefault();
+                const form = new FormData(e.target);
+                const url = form.get("product_id") ? "/admin/product/update" : "/admin/product/add";
+                await fetch(url, { method: "POST", body: form });
+                closeProductModal();
+                loadProducts();
+            };
+        }
+
+        const btnDeleteProduct = document.getElementById("btnDeleteProduct");
+        if (btnDeleteProduct) {
+            btnDeleteProduct.onclick = async () => {
+                const id = m_product_id.value;
+                if (!id) return;
+                if (!confirm("Вы уверены, что хотите удалить этот товар?")) return;
+                const form = new FormData();
+                form.append("product_id", id);
+                const res = await fetch("/admin/product/delete", { method: "POST", body: form });
+                const data = await res.json();
+                if (!data.success) { alert(data.message); return; }
+                alert(data.message);
+                closeProductModal();
+                loadProducts();
+            };
+        }
+
+        const btnAddProduct = document.getElementById("btnAddProduct");
+        if (btnAddProduct) {
+            btnAddProduct.onclick = () => openProductModal(null);
+        }
+        
+        function resetProductFilters() {
+            document.getElementById("filterProductSearch").value = "";
+            document.getElementById("filterProductCategory").value = "";
+            document.getElementById("filterProductType").value = "";
+            document.getElementById("filterProductProducer").value = "";
+            document.getElementById("filterProductSupplier").value = "";
+            document.getElementById("filterProductMinPrice").value = "";
+            document.getElementById("filterProductMaxPrice").value = "";
+            loadProducts();
+        }
+
+        async function loadMeta() {
+            const res = await fetch("/admin/product/meta");
+            META = await res.json();
+            fillSelect("m_supplier_id", META.suppliers);
+            fillSelect("m_producer_id", META.producers);
+            
+            // Заполняем фильтры для товаров
+            fillSelect("filterProductCategory", META.categories, true);
+            fillSelect("filterProductSupplier", META.suppliers, true);
+            fillSelect("filterProductProducer", META.producers, true);
+            
+            // Инициализируем типы (все типы, так как категория еще не выбрана)
+            fillTypeSelect(null, "filterProductType", true);
+            
+            // Обновляем типы при изменении категории в фильтре
+            const categorySelect = document.getElementById("filterProductCategory");
+            if (categorySelect) {
+                categorySelect.onchange = () => {
+                    const catId = categorySelect.value;
+                    fillTypeSelect(catId, "filterProductType", true);
+                };
+            }
+        }
+
+        function fillSelect(id, items, includeAll = true) {
+            const select = document.getElementById(id);
+            if (!select || !items) return;
+            let html = includeAll ? '<option value="">Все</option>' : '';
+            html += items.map(i => `<option value="${i.id}">${i.name}</option>`).join("");
+            select.innerHTML = html;
+        }
+
+        function fillTypeSelect(categoryId, selectId, includeAll = true) {
+            const select = document.getElementById(selectId);
+            if (!select || !META.types) return;
+            let html = includeAll ? '<option value="">Все типы</option>' : '';
+            if (categoryId) {
+                const filtered = META.types.filter(t => t.category_id == categoryId);
+                html += filtered.length
+                    ? filtered.map(t => `<option value="${t.id}">${t.name}</option>`).join("")
+                    : '<option value="">Нет типов</option>';
+            } else {
+                // Если категория не выбрана, показываем все типы
+                html += META.types.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+            }
+            select.innerHTML = html;
+        }
+
+        /* ===================== CRUD Сущностей ===================== */
+        const ENTITIES = [
+            { tabId: "suppliersTab", name: "suppliers", display: "Поставщики", searchId: "searchSupplier", loadFunc: "loadSuppliers", resetFunc: "resetSupplierSearch" },
+            { tabId: "producersTab", name: "producers", display: "Производители", searchId: "searchProducer", loadFunc: "loadProducers", resetFunc: "resetProducerSearch" },
+            { tabId: "categoriesTab", name: "categories", display: "Категории", searchId: "searchCategory", loadFunc: "loadCategories", resetFunc: "resetCategorySearch" },
+        ];
+
+        ENTITIES.forEach(entity => {
+            const container = document.getElementById(entity.tabId);
+            if (!container) return;
+            
+            const addForm = document.createElement("form");
+            addForm.className = "crud-form";
+            addForm.innerHTML = `<h3>➕ Добавить ${entity.display.slice(0, -1)}</h3>
+                <input name="name" placeholder="Название" required>
+                <button type="submit">Добавить</button>`;
+            container.appendChild(addForm);
+
+            const listDiv = document.createElement("div");
+            listDiv.id = entity.name + "List";
+            container.appendChild(listDiv);
+
+            async function loadList(searchQuery = null) {
+                const params = new URLSearchParams();
+                if (searchQuery) params.append("search", searchQuery);
+                const url = `/admin/${entity.name}` + (params.toString() ? "?" + params.toString() : "");
+                const res = await fetch(url);
+                const items = await res.json();
+                listDiv.innerHTML = "";
+                items.forEach(i => {
+                    const div = document.createElement("div");
+                    div.className = "crud-item";
+                    div.innerHTML = `<span>${i.name}</span>
+                                     <button class="edit">✏️</button>
+                                     <button class="delete" style="background:#f44336;color:#fff;">🗑</button>`;
+                    listDiv.appendChild(div);
+
+                    div.querySelector(".edit").onclick = async () => {
+                        const newName = prompt("Введите новое название", i.name);
+                        if (!newName) return;
+                        const form = new FormData();
+                        form.append("id", i.id);
+                        form.append("name", newName);
+                        await fetch(`/admin/${entity.name}/update`, { method: "POST", body: form });
+                        loadList(searchQuery);
+                    };
+
+                    div.querySelector(".delete").onclick = async () => {
+                        if (!confirm("Вы уверены, что хотите удалить?")) return;
+                        const form = new FormData();
+                        form.append("id", i.id);
+                        await fetch(`/admin/${entity.name}/delete`, { method: "POST", body: form });
+                        loadList(searchQuery);
+                    };
+                });
+            }
+
+            // Создаем глобальные функции для каждой сущности
+            window[entity.loadFunc] = function() {
+                const searchInput = document.getElementById(entity.searchId);
+                const searchQuery = searchInput ? searchInput.value.trim() : null;
+                loadList(searchQuery || null);
+            };
+            
+            window[entity.resetFunc] = function() {
+                const searchInput = document.getElementById(entity.searchId);
+                if (searchInput) searchInput.value = "";
+                loadList(null);
+            };
+
+            addForm.onsubmit = async e => {
+                e.preventDefault();
+                const form = new FormData(addForm);
+                await fetch(`/admin/${entity.name}/add`, { method: "POST", body: form });
+                addForm.reset();
+                window[entity.loadFunc]();
+            };
+
+            loadList();
+        });
+
+        /* ===================== ТИПЫ ПО КАТЕГОРИЯМ ===================== */
+        async function loadCategoriesForTypes() {
+            const params = new URLSearchParams();
+            const searchQuery = document.getElementById("searchCategory")?.value.trim();
+            if (searchQuery) params.append("search", searchQuery);
+            const url = "/admin/categories" + (params.toString() ? "?" + params.toString() : "");
+            const res = await fetch(url);
+            const categories = await res.json();
+            
+            // Заполняем фильтр категорий для типов
+            const filterCategorySelect = document.getElementById("filterTypeCategory");
+            if (filterCategorySelect && filterCategorySelect.children.length <= 1) {
+                categories.forEach(cat => {
+                    const option = document.createElement("option");
+                    option.value = cat.id;
+                    option.textContent = cat.name;
+                    filterCategorySelect.appendChild(option);
+                });
+            }
+            
+            const container = document.getElementById("categoriesListForTypes");
+            if (!container) return;
+            container.innerHTML = "";
+            categories.forEach(cat => {
+                const div = document.createElement("div");
+                div.className = "crud-item";
+                div.innerHTML = `<span>${cat.name}</span><button>Посмотреть типы</button>`;
+                container.appendChild(div);
+                div.querySelector("button").onclick = () => openTypeModal(cat.id, cat.name);
+            });
+        }
+
+        function openTypeModal(categoryId, categoryName) {
+            const modal = document.getElementById("typeModal");
+            modal.style.display = "block";
+            document.getElementById("typeModalTitle").innerText = `Типы для категории: ${categoryName}`;
+            document.getElementById("categoryIdForType").value = categoryId;
+
+            loadTypes(categoryId);
+        }
+
+        function closeTypeModal() {
+            document.getElementById("typeModal").style.display = "none";
+        }
+
+        async function loadTypes(categoryId = null) {
+            // Если categoryId не передан, берем из фильтра
+            if (!categoryId) {
+                const filterCategory = document.getElementById("filterTypeCategory");
+                categoryId = filterCategory && filterCategory.value ? filterCategory.value : null;
+            }
+            
+            const params = new URLSearchParams();
+            if (categoryId) params.append("category_id", categoryId);
+            const searchQuery = document.getElementById("searchType")?.value.trim();
+            if (searchQuery) params.append("search", searchQuery);
+            
+            // Если это модальное окно, используем переданный categoryId
+            const container = document.getElementById("typesList");
+            if (container) {
+                // Это модальное окно
+                const url = `/admin/types-by-category?category_id=${categoryId}` + (searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : "");
+                const res = await fetch(url);
+                const types = await res.json();
+                container.innerHTML = "";
+
+                types.forEach(t => {
+                    const div = document.createElement("div");
+                    div.className = "crud-item";
+                    div.innerHTML = `<span>${t.name}</span>
+                                     <button class="edit">✏️</button>
+                                     <button class="delete" style="background:#f44336;color:#fff;">🗑</button>`;
+                    container.appendChild(div);
+
+                    div.querySelector(".edit").onclick = async () => {
+                        const newName = prompt("Введите новое название типа", t.name);
+                        if (!newName) return;
+                        const form = new FormData();
+                        form.append("id", t.id);
+                        form.append("name", newName);
+                        await fetch("/admin/types/update", { method: "POST", body: form });
+                        loadTypes(categoryId);
+                    };
+
+                    div.querySelector(".delete").onclick = async () => {
+                        if (!confirm("Вы уверены, что хотите удалить этот тип?")) return;
+                        const form = new FormData();
+                        form.append("id", t.id);
+                        await fetch("/admin/types/delete", { method: "POST", body: form });
+                        loadTypes(categoryId);
+                    };
+                });
+            }
+        }
+        
+        function resetTypeSearch() {
+            document.getElementById("filterTypeCategory").value = "";
+            document.getElementById("searchType").value = "";
+            loadTypes();
+        }
+
+        const addTypeForm = document.getElementById("addTypeForm");
+        if (addTypeForm) {
+            addTypeForm.onsubmit = async e => {
+                e.preventDefault();
+                const categoryId = document.getElementById("categoryIdForType").value;
+                const form = new FormData(e.target);
+                form.append("category_id", categoryId);
+                await fetch("/admin/types/add", { method: "POST", body: form });
+                e.target.reset();
+                loadTypes(categoryId);
+            };
+        }
+
+        /* ===================== INIT ===================== */
+        // Загружаем заказы сразу при загрузке страницы
+        loadOrders();
+        
+        // Загружаем метаданные и товары
+        loadMeta().then(() => {
+            loadProducts();
+            loadCategoriesForTypes();
+        });
+        </script>
+
+        <style>
+        .admin-tabs button { margin-right: 10px; padding: 8px 12px; cursor: pointer; }
+        .order-card { border: 1px solid #ccc; padding: 12px; margin-bottom: 15px; background: #fafafa; }
+        .order-header { display: flex; justify-content: space-between; }
+        .order-actions { margin-top: 10px; }
+        .order-items { margin-top: 10px; padding-left: 10px; border-left: 3px solid #ddd; }
+        .order-item { display: flex; justify-content: space-between; padding: 4px 0; }
+        .product-item { border: 1px solid #ccc; padding: 8px; margin-bottom: 6px; cursor: pointer; }
+        .product-item:hover { background: #e6f0ff; }
+        #btnAddProduct { margin-bottom:10px; padding:6px 12px; cursor:pointer; }
+        .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; }
+        .modal-content { background:#fff; width:420px; margin:60px auto; padding:20px; border-radius:6px; position:relative; }
+        .modal-content input, .modal-content select { width:100%; margin-bottom:10px; padding:6px; }
+        .close { position:absolute; right:12px; top:8px; font-size:22px; cursor:pointer; }
+        .crud-item { border: 1px solid #ccc; padding: 6px; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; cursor: default; }
+        .crud-item button { margin-left: 5px; padding: 2px 6px; cursor: pointer; }
+        .crud-form { margin-bottom: 10px; display: flex; gap: 6px; align-items: center; }
+        </style>
+    </main>
+</body>
+</html>

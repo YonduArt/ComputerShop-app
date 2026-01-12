@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Главная - Компьютерный мир</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+    <header th:replace="~{base :: header}"></header>
+
+    <main>
+        <!-- Hero Section -->
+        <div class="hero">
+            <h1>Добро пожаловать в Компьютерный мир</h1>
+            <p>Лучшие компьютеры, комплектующие и аксессуары по выгодным ценам</p>
+            <div class="hero-buttons">
+                <a href="/catalog">
+                    <button class="hero-button primary">Перейти в каталог</button>
+                </a>
+                <a href="/about">
+                    <button class="hero-button secondary">Узнать больше</button>
+                </a>
+            </div>
+        </div>
+
+        <!-- News Section -->
+        <div class="news-section">
+            <h2>Последние новости</h2>
+            <div class="news-grid">
+                <div class="news-card">
+                    <h3>🔥 Новое поступление видеокарт RTX 40-й серии</h3>
+                    <p>
+                        В нашем каталоге появились видеокарты RTX 4060, 4070 и 4080 от ведущих производителей.
+                        Отличный выбор для игр и работы!
+                    </p>
+                    <small>10 марта 2025</small>
+                </div>
+
+                <div class="news-card">
+                    <h3>💻 Скидки на игровые ноутбуки</h3>
+                    <p>
+                        Только до конца месяца — специальные цены на игровые ноутбуки с процессорами Intel
+                        и AMD Ryzen.
+                    </p>
+                    <small>5 марта 2025</small>
+                </div>
+
+                <div class="news-card">
+                    <h3>⚡ Бесплатная сборка ПК</h3>
+                    <p>
+                        При покупке комплектующих на сумму от 100 000 ₽ — профессиональная сборка компьютера
+                        бесплатно.
+                    </p>
+                    <small>1 марта 2025</small>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

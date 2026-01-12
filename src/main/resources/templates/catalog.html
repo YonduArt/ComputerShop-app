@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Каталог товаров - Компьютерный мир</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+    <header th:replace="~{base :: header}"></header>
+
+    <main>
+        <h1 class="page-title">Каталог товаров</h1>
+
+        <!-- Фильтры -->
+        <form method="get" id="filterForm" class="filters" th:action="@{/catalog}">
+            <div class="filter-group">
+                <label>🔍 Поиск:
+                    <input type="text" name="search" id="searchInput" placeholder="Введите название товара..." th:value="${searchQuery}">
+                </label>
+
+                <label>Категория:
+                    <select name="category_id" id="categorySelect">
+                        <option value="">Все</option>
+                        <option th:each="c : ${categories}" 
+                                th:value="${c.categoryId}" 
+                                th:text="${c.categoryName}"
+                                th:selected="${selectedCategory != null and selectedCategory == c.categoryId}"></option>
+                    </select>
+                </label>
+
+                <label>Тип:
+                    <select name="type_id" id="typeSelect">
+                        <option value="">Все</option>
+                        <option th:each="t : ${types}" 
+                                th:value="${t.typeId}" 
+                                th:attr="data-category=${t.categoryId}"
+                                th:text="${t.typeName}"
+                                th:selected="${selectedType != null and selectedType == t.typeId}"></option>
+                    </select>
+                </label>
+
+                <label>Производитель:
+                    <select name="producer_id" id="producerSelect">
+                        <option value="">Все</option>
+                        <option th:each="p : ${producers}" 
+                                th:value="${p.producerId}" 
+                                th:text="${p.producerName}"
+                                th:selected="${selectedProducer != null and selectedProducer == p.producerId}"></option>
+                    </select>
+                </label>
+
+                <label>Мин. цена:
+                    <input type="number" step="0.01" name="min_price" th:value="${minPrice}">
+                </label>
+                <label>Макс. цена:
+                    <input type="number" step="0.01" name="max_price" th:value="${maxPrice}">
+                </label>
+
+                <div class="filter-buttons">
+                    <button type="submit">Применить</button>
+                    <button type="button" id="resetBtn">Сбросить</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Панель корзины -->
+        <div id="cartPanel">
+            <h3>Корзина (<span id="cartCount">0</span>)</h3>
+            <ul id="cartItems"></ul>
+
+            <!-- Кнопка оформления заказа -->
+            <div th:if="${user != null and !user.isAdmin}">
+                <button id="checkoutBtn" style="margin-top:10px;">Оформить заказ</button>
+            </div>
+            <div th:if="${user == null or user.isAdmin}">
+                <p style="margin-top:10px; color: #f44336; text-align: center; padding: 15px; background: #ffebee; border-radius: 10px;">
+                    Для оформления заказа необходимо <a href="/login" style="color: #667eea; font-weight: 600;">войти</a> в систему
+                </p>
+            </div>
+        </div>
+
+        <!-- Список товаров -->
+        <div class="product-list">
+            <div th:each="p : ${products}" 
+                 class="product-card" 
+                 th:attr="data-id=${p.productId}, data-name=${p.productName}, data-price=${p.price}">
+                <div class="product-info">
+                    <h3 th:text="${p.productName}"></h3>
+                    <p><strong>Тип:</strong> <span th:text="${p.typeName}"></span></p>
+                    <p><strong>Производитель:</strong> <span th:text="${p.producerName}"></span></p>
+                    <p class="price">Цена: <span th:text="${#numbers.formatDecimal(p.price, 0, 'COMMA', 2, 'POINT')}"></span> ₽</p>
+                    <p>Количество на складе: <span th:text="${p.quantity}"></span></p>
+
+                    <label>Количество:
+                        <input type="number" min="1" th:max="${p.quantity}" value="1" class="qtyInput">
+                    </label>
+                    <button class="addToCartBtn">Добавить в корзину</button>
+                </div>
+
+                <div th:if="${p.features != null and !p.features.isEmpty()}" class="product-features">
+                    <h4>Характеристики</h4>
+                    <ul>
+                        <li th:each="pf : ${p.features}">
+                            <strong th:text="${pf.featureName}"></strong>: <span th:text="${pf.value}"></span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <script>
+        document.addEventListener("DOMContentLoaded", () => {
+
+            // -----------------------------
+            // Фильтры
+            // -----------------------------
+            const categorySelect = document.getElementById("categorySelect");
+            const typeSelect = document.getElementById("typeSelect");
+            const producerSelect = document.getElementById("producerSelect");
+
+            function filterOptions() {
+                const selectedCategory = categorySelect.value;
+                const selectedType = typeSelect.value;
+
+                // Типы
+                typeSelect.querySelectorAll("option").forEach(opt => {
+                    if (opt.value === "") return;
+                    const show = selectedCategory === "" || opt.dataset.category === selectedCategory;
+                    opt.style.display = show ? "" : "none";
+                    if (!show) opt.selected = false;
+                });
+
+                // Производители
+                producerSelect.querySelectorAll("option").forEach(opt => {
+                    if (opt.value === "") return;
+                    const producerCategory = opt.dataset.category;
+                    const producerTypes = opt.dataset.types ? opt.dataset.types.split(",") : [];
+                    const show = (selectedCategory === "" || producerCategory === selectedCategory) &&
+                                 (selectedType === "" || producerTypes.includes(selectedType));
+                    opt.style.display = show ? "" : "none";
+                    if (!show) opt.selected = false;
+                });
+            }
+
+            if (categorySelect) categorySelect.addEventListener("change", () => { filterOptions(); typeSelect.value=""; producerSelect.value=""; });
+            if (typeSelect) typeSelect.addEventListener("change", () => { filterOptions(); producerSelect.value=""; });
+
+            const resetBtn = document.getElementById("resetBtn");
+            if (resetBtn) {
+                resetBtn.addEventListener("click", () => {
+                    const form = document.getElementById("filterForm");
+                    form.querySelectorAll("select").forEach(s => s.value="");
+                    form.querySelectorAll("input").forEach(i => i.value="");
+                    filterOptions();
+                    form.submit();
+                });
+            }
+
+            // -----------------------------
+            // Корзина
+            // -----------------------------
+            let cart = [];
+            if (localStorage.getItem("cart")) cart = JSON.parse(localStorage.getItem("cart"));
+
+            function updateCartUI() {
+                const cartItemsEl = document.getElementById("cartItems");
+                const cartCountEl = document.getElementById("cartCount");
+                if (!cartItemsEl || !cartCountEl) return;
+                
+                cartItemsEl.innerHTML = "";
+
+                cart.forEach(item => {
+                    const li = document.createElement("li");
+                    li.innerHTML = `${item.name} x ${item.qty} = ${item.price*item.qty} ₽ <button class="removeBtn" data-id="${item.id}">❌</button>`;
+                    cartItemsEl.appendChild(li);
+                });
+
+                cartCountEl.textContent = cart.length;
+                localStorage.setItem("cart", JSON.stringify(cart));
+
+                document.querySelectorAll(".removeBtn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const id = btn.dataset.id;
+                        cart = cart.filter(item => item.id !== id);
+                        updateCartUI();
+                    });
+                });
+            }
+
+            document.querySelectorAll(".addToCartBtn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const card = btn.closest(".product-card");
+                    const productId = card.dataset.id;
+                    const name = card.dataset.name;
+                    const price = parseFloat(card.dataset.price);
+                    const qty = parseInt(card.querySelector(".qtyInput").value);
+
+                    const existing = cart.find(item => item.id === productId);
+                    if (existing) existing.qty += qty;
+                    else cart.push({id: productId, name, price, qty});
+
+                    updateCartUI();
+                });
+            });
+
+            updateCartUI();
+            filterOptions();
+
+            // -----------------------------
+            // Оформление заказа
+            // -----------------------------
+            const checkoutBtn = document.getElementById("checkoutBtn");
+            if(checkoutBtn) {
+                checkoutBtn.addEventListener("click", async () => {
+                    if(cart.length === 0) {
+                        alert("Корзина пуста");
+                        return;
+                    }
+
+                    try {
+                        checkoutBtn.disabled = true;
+                        checkoutBtn.textContent = "Обработка...";
+                        
+                        // Валидация корзины перед отправкой
+                        const validCart = cart.map(item => {
+                            const id = parseInt(item.id);
+                            const qty = parseInt(item.qty);
+                            const price = parseFloat(item.price);
+                            
+                            if(isNaN(id) || isNaN(qty) || isNaN(price) || id <= 0 || qty <= 0 || price <= 0) {
+                                throw new Error(`Некорректные данные товара: ${JSON.stringify(item)}`);
+                            }
+                            
+                            return {
+                                id: id,
+                                qty: qty,
+                                price: price
+                            };
+                        });
+                        
+                        console.log("Отправка заказа с товарами:", validCart);
+                        
+                        const res = await fetch("/api/order/create", {
+                            method: "POST",
+                            headers: {"Content-Type":"application/json"},
+                            body: JSON.stringify({items: validCart})
+                        });
+
+                        if(!res.ok) {
+                            throw new Error(`HTTP error! status: ${res.status}`);
+                        }
+
+                        const data = await res.json();
+                        
+                        if(data.success){
+                            alert("Заказ успешно создан! Номер заказа: №" + data.order_id);
+                            cart = [];
+                            localStorage.removeItem("cart");
+                            updateCartUI();
+                            window.location.href = "/profile";
+                        } else {
+                            const errorMsg = data.error || "Неизвестная ошибка";
+                            console.error("Ошибка создания заказа:", errorMsg);
+                            alert("Ошибка при создании заказа:\n" + errorMsg);
+                            if(errorMsg.includes("Не авторизован") || errorMsg.includes("авторизован")) {
+                                window.location.href = "/login";
+                            }
+                        }
+                    } catch(error) {
+                        console.error("Ошибка при отправке заказа:", error);
+                        alert("Ошибка при отправке заказа:\n" + error.message + "\n\nПроверьте подключение к интернету и попробуйте снова.");
+                    } finally {
+                        checkoutBtn.disabled = false;
+                        checkoutBtn.textContent = "Оформить заказ";
+                    }
+                });
+            }
+
+        });
+        </script>
+    </main>
+</body>
+</html>

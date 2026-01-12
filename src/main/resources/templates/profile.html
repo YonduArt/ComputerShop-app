@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Личный кабинет - Компьютерный мир</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+    <header th:replace="~{base :: header}"></header>
+
+    <main>
+        <div class="profile-container">
+            <h2>Личный кабинет</h2>
+
+            <!-- ПРОСМОТР -->
+            <div id="viewProfile">
+                <p><strong>Имя:</strong> <span th:text="${user.firstName}"></span></p>
+                <p><strong>Фамилия:</strong> <span th:text="${user.lastName}"></span></p>
+                <p><strong>Email:</strong> <span th:text="${user.email}"></span></p>
+                <p><strong>Дата регистрации:</strong> <span th:text="${#temporals.format(user.registrationDate, 'dd.MM.yyyy')}"></span></p>
+
+                <button onclick="editProfile()">Изменить данные профиля</button>
+            </div>
+
+            <!-- РЕДАКТИРОВАНИЕ -->
+            <div id="editProfile" style="display:none;">
+                <form method="post" th:action="@{/profile/update}">
+                    <p>
+                        <strong>Имя:</strong>
+                        <input type="text" name="first_name" th:value="${user.firstName}" required>
+                    </p>
+
+                    <p>
+                        <strong>Фамилия:</strong>
+                        <input type="text" name="last_name" th:value="${user.lastName}" required>
+                    </p>
+
+                    <p>
+                        <strong>Email:</strong>
+                        <input type="email" name="email" th:value="${user.email}" required>
+                    </p>
+
+                    <button type="submit">Сохранить</button>
+                    <button type="button" onclick="cancelEdit()">Отмена</button>
+                </form>
+            </div>
+        </div>
+
+        <hr>
+
+        <h2 style="color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">Мои заказы</h2>
+
+        <div th:if="${orders != null and !orders.isEmpty()}">
+            <div th:each="order : ${orders}" class="order">
+                <h3>
+                    Заказ №<span th:text="${order.orderId}"></span>
+                    — <span th:text="${#temporals.format(order.orderDate, 'dd.MM.yyyy')}"></span>
+                    — Статус:
+                    <strong th:id="${'status-' + order.orderId}"
+                            th:style="${order.statusName == 'В обработке' ? 'color: orange' : 
+                                      order.statusName == 'Подтвержден' ? 'color: blue' : 
+                                      order.statusName == 'Отменен' ? 'color: red' : 
+                                      order.statusName == 'Готов к выдаче' ? 'color: green' : 'color: black'}"
+                            th:text="${order.statusName}">
+                    </strong>
+
+                    <button th:if="${order.statusName != 'Отменен'}" 
+                            class="cancel-order-btn"
+                            th:data-order-id="${order.orderId}">✖ Отменить</button>
+
+                    — Сумма: <span style="font-weight: bold; color: #4CAF50;" th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 2, 'POINT')}"></span> ₽
+                </h3>
+
+                <table th:if="${order.items != null and !order.items.isEmpty()}">
+                    <thead>
+                        <tr>
+                            <th>Продукт</th>
+                            <th>Количество</th>
+                            <th>Цена, ₽</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="item : ${order.items}">
+                            <td th:text="${item.productName}"></td>
+                            <td th:text="${item.quantity}"></td>
+                            <td th:text="${#numbers.formatDecimal(item.price, 0, 'COMMA', 2, 'POINT')}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div th:if="${orders == null or orders.isEmpty()}" style="background: white; padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.15);">
+            <p style="color: #666; font-size: 18px;">У вас пока нет заказов.</p>
+            <a href="/catalog" style="display: inline-block; margin-top: 20px; padding: 12px 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 10px; font-weight: 600; transition: all 0.3s ease;">Перейти в каталог</a>
+        </div>
+
+        <script>
+        function editProfile() {
+            document.getElementById("viewProfile").style.display = "none";
+            document.getElementById("editProfile").style.display = "block";
+        }
+
+        function cancelEdit() {
+            document.getElementById("editProfile").style.display = "none";
+            document.getElementById("viewProfile").style.display = "block";
+        }
+
+        async function cancelOrder(orderId) {
+            if (!confirm("Вы действительно хотите отменить заказ?")) return;
+
+            try {
+                const formData = new FormData();
+                formData.append("order_id", orderId);
+                const response = await fetch("/profile/order/cancel", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await response.json();
+                if (data.success) {
+                    // Меняем статус на странице без перезагрузки
+                    document.getElementById(`status-${orderId}`).textContent = "Отменен";
+                    document.getElementById(`status-${orderId}`).style.color = "red";
+                    // Скрываем кнопку отмены
+                    const btn = document.querySelector(`button[data-order-id="${orderId}"]`);
+                    if (btn) btn.style.display = "none";
+                } else {
+                    alert(data.error || "Не удалось отменить заказ.");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Произошла ошибка.");
+            }
+        }
+
+        // Инициализация обработчиков для кнопок отмены
+        document.addEventListener("DOMContentLoaded", function() {
+            document.querySelectorAll(".cancel-order-btn").forEach(function(button) {
+                button.addEventListener("click", function() {
+                    const orderId = this.getAttribute("data-order-id");
+                    if (orderId) {
+                        cancelOrder(parseInt(orderId));
+                    }
+                });
+            });
+        });
+        </script>
+    </main>
+</body>
+</html>
